@@ -1,325 +1,55 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>やわハリ日記</title>
-<style>
-body{font-family:sans-serif;background:#fff5fa;color:#493c46;margin:0;padding:20px}
-main{max-width:480px;margin:auto}
-h1{text-align:center;color:#b34e86}
-.card{background:white;border-radius:16px;padding:18px;margin:15px 0;box-shadow:0 2px 8px #0001}
-label{display:block;margin:12px 0}
-input[type=checkbox],input[type=radio]{width:20px;height:20px;vertical-align:middle;accent-color:#b34e86}
-input[type=date],input[type=number],select,textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:16px;background:white;color:#493c46}
-textarea{height:85px}
-button{width:100%;padding:15px;border:0;border-radius:12px;background:#b34e86;color:white;font-size:16px;cursor:pointer}
-button.secondary{background:#f7e4ee;color:#8d3565;margin-top:10px}
-small{color:#777}
-.history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #f2e4ec;padding:10px 0}
-.history-item button{width:auto;padding:9px 15px;font-size:14px}
-.period-buttons{display:flex;gap:10px}
-.period-buttons button{background:#f7e4ee;color:#8d3565}
-.period-buttons button.active{background:#b34e86;color:white}
-#weightGraph{display:block;width:100%;height:auto}
-#graphMessage{text-align:center;color:#777;font-size:14px}
-</style>
-</head>
-<body>
-<main>
-<h1>🌸 やわハリ日記 💗</h1>
-<p style="text-align:center">今日も自分のペースで、少しずつ。</p>
-
-<div class="card">
-<h3>📅 記録する日付</h3>
-<input type="date" id="recordDate">
-<button class="secondary" onclick="goToday()">今日に戻る</button>
-</div>
-
-<div class="card">
-<h3>今日できたこと</h3>
-<label><input type="checkbox" id="exercise"> やわハリをした</label>
-<label><input type="checkbox" id="posture"> 姿勢を意識した</label>
-<label><input type="checkbox" id="water"> 水分を意識してとった</label>
-<label><input type="checkbox" id="food"> 食事のバランスを意識した</label>
-</div>
-
-<div class="card">
-<h3>体重（任意）</h3>
-<input type="number" id="weight" step="0.1" min="0" placeholder="例：52.3">
-
-<h3>便通</h3>
-<label><input type="radio" name="bowel" value="あり"> あり</label>
-<label><input type="radio" name="bowel" value="なし"> なし</label>
-
-<h3>体調</h3>
-<select id="condition">
-<option>良い</option><option>普通</option><option>不調</option>
-</select>
-
-<h3>気づいたこと</h3>
-<textarea id="memo" placeholder="今日は肩が軽かった、など"></textarea>
-</div>
-
-<button onclick="saveRecord()">この日の記録を保存</button>
-<p id="message" style="text-align:center" aria-live="polite"></p>
-
-<div class="card">
-<h3>📈 体重の変化</h3>
-<div class="period-buttons">
-<button id="btn30" class="active" onclick="setPeriod('30')">過去30日間</button>
-<button id="btnAll" onclick="setPeriod('all')">全期間</button>
-</div>
-<svg id="weightGraph" viewBox="0 0 360 240" role="img" aria-label="体重の変化を示すグラフ"></svg>
-<p id="graphMessage"></p>
-</div>
-
-<div class="card">
-<h3>📖 過去の記録</h3>
-<div id="history"></div>
-</div>
-<div class="card">
-<h3>💾 記録のバックアップ</h3>
-<p>大切な記録をファイルに保存できます。</p>
-<button onclick="exportBackup()">バックアップを保存</button>
-<button class="secondary" onclick="document.getElementById('backupFile').click()">バックアップから復元</button>
-<input type="file" id="backupFile" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
-<p id="backupMessage"></p>
-<small>バックアップには体重や体調などの個人情報が含まれます。安全に保管してください。</small>
-</div>
-<small>記録はこのブラウザ内に保存されます。別のスマホとの自動同期はありません。</small>
-</main>
-
-<script>
-const ids=["exercise","posture","water","food"];
-const key="yawahari-daily-records-v1";
-const dateInput=document.getElementById("recordDate");
-let graphPeriod="30";
-
-function todayString(){
- const now=new Date();
- const y=now.getFullYear();
- const m=String(now.getMonth()+1).padStart(2,"0");
- const d=String(now.getDate()).padStart(2,"0");
- return y+"-"+m+"-"+d;
-}
-
-function getRecords(){
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>やわハリ日記｜わたし用</title><style>
+:root{--pink:#a9467c;--light:#fff4f9;--ink:#493943}*{box-sizing:border-box}body{margin:0;background:var(--light);font-family:system-ui,'Yu Gothic',sans-serif;color:var(--ink);padding:14px}main{max-width:680px;margin:auto}h1{text-align:center;color:var(--pink);font-size:26px;margin:16px 0 4px}h2{font-size:19px;margin:0 0 14px}h3{font-size:16px;margin:16px 0 8px}p{line-height:1.6}.sub{text-align:center;color:#896e7d;margin:0 0 18px}.card{background:#fff;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 2px 9px #54304412}label{display:block;font-size:14px;margin:10px 0 5px}input,select,textarea,button{font:inherit}input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;padding:11px;border:1px solid #ddcbd4;border-radius:10px;background:#fff;color:var(--ink)}textarea{min-height:76px;resize:vertical}input[type=checkbox]{accent-color:var(--pink);width:19px;height:19px;vertical-align:middle}button{background:var(--pink);color:white;border:0;border-radius:11px;padding:12px 15px;cursor:pointer}button.alt{background:#f5e0ec;color:#82355f}button.outline{background:white;border:1px solid #c88eae;color:#82355f}button.small{font-size:13px;padding:8px 10px}button:disabled{opacity:.45}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row button{flex:0 0 auto}.wide{width:100%}.meal{border-top:1px solid #f0dce7;padding:10px 0}.muted,small{color:#806e78;font-size:13px}.photo-grid{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}.photo{width:100px}.photo img{width:100px;height:100px;object-fit:cover;border-radius:10px}.photo button{font-size:12px;padding:5px;width:100%}.tag{display:inline-flex;background:#f9e6ef;padding:6px 9px;border-radius:12px;margin:4px;gap:6px;align-items:center}.tag button{padding:3px 7px;font-size:12px}.status{min-height:20px;color:#a13c73;text-align:center}.history{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f1e4ea;padding:9px 0}svg{width:100%;height:auto}.notice{border-left:3px solid #c578a0;padding:8px 12px;background:#fff6fa;font-size:13px}.check{display:inline-block;margin:8px 12px 8px 0}.check input{margin-right:4px}@media(max-width:400px){.grid{grid-template-columns:1fr}h1{font-size:23px}}</style></head><body><main>
+<h1>🌸 やわハリ日記 💗</h1><p class="sub">わたしの健康管理ノート</p>
+<section class="card"><h2>📅 記録する日</h2><div class="row"><input type="date" id="date"><button class="alt" id="todayBtn">今日に戻る</button></div></section>
+<section class="card"><h2>⚖️ 体重・体組成</h2><div class="grid"><div><label>体重（kg）</label><input type="number" id="weight" step="0.1" min="0" placeholder="例：51.7"></div><div><label>体脂肪率（%）</label><input type="number" id="fat" step="0.1" min="0" max="100"></div><div><label>骨格筋率（%）</label><input type="number" id="muscle" step="0.1" min="0" max="100"></div><div><label>目標体重（kg・任意）</label><input type="number" id="goal" step="0.1" min="0" placeholder="例：48"></div></div></section>
+<section class="card"><h2>🍽️ 食事・写真</h2><p class="muted">写真は任意。登録時に自動縮小し、このブラウザに保存します。約90日を過ぎた写真は整理できます。</p><div id="meals"></div><label>満腹感</label><select id="fullness"><option value="">選択しない</option><option>ちょうどよい</option><option>少し物足りない</option><option>食べすぎた</option></select><label>甘いものへの欲求</label><select id="sweets"><option value="">選択しない</option><option>なし</option><option>少しある</option><option>強い</option></select></section>
+<section class="card"><h2>🧘 やわハリ</h2><div class="grid"><div><label>実践時間（分）</label><input type="number" id="minutes" min="0" step="1" placeholder="例：30"></div><div><label>エクササイズした部位</label><select id="part"></select></div></div><label>エクササイズ名</label><select id="exercise"></select><button class="alt wide" id="addExercise" style="margin-top:10px">＋ 今日のエクササイズに追加</button><div id="chosen"></div><label>体の変化・気づき</label><textarea id="exerciseMemo" placeholder="肩が軽くなった、など"></textarea><details style="margin-top:15px"><summary>⚙️ 部位・エクササイズを登録／編集</summary><label>新しい部位名</label><div class="row"><input id="newPart" placeholder="例：股関節"><button class="alt" id="addPart">追加</button></div><label>エクササイズを登録する部位</label><select id="catalogPart"></select><label>エクササイズ名</label><div class="row"><input id="newExercise" placeholder="正式名称を入力"><button class="alt" id="addCatalogExercise">追加</button></div><div id="catalogList"></div><p class="muted">登録名の削除はここからできます。過去の実践記録は残ります。</p></details></section>
+<section class="card"><h2>🌿 体調・生活</h2><div class="grid"><div><label>便通</label><select id="bowel"><option value="">選択しない</option><option>あり</option><option>なし</option></select></div><div><label>便の状態</label><select id="stool"><option value="">選択しない</option><option>コロコロ</option><option>硬め</option><option>普通</option><option>やわらかい</option></select></div><div><label>水分量（ml）</label><input type="number" id="water" min="0" step="50" placeholder="例：1500"></div><div><label>睡眠時間（時間）</label><input type="number" id="sleep" min="0" max="24" step="0.5" placeholder="例：6.5"></div><div><label>体調</label><select id="condition"><option value="">選択しない</option><option>良い</option><option>普通</option><option>不調</option></select></div></div><label>今日のメモ</label><textarea id="memo" placeholder="気づいたこと、体調など"></textarea></section>
+<button class="wide" id="save">💗 この日の記録を保存</button><p class="status" id="status" aria-live="polite"></p>
+<section class="card"><h2>💬 ChatGPTに食事を相談</h2><p>保存した今日の記録を相談用の文章にまとめます。コピーして、このChatGPTのチャットに貼り付けてね。写真は必要なものだけ別途添付してね。</p><button class="wide" id="copyConsult">相談文をコピー</button><textarea id="consultPreview" readonly style="margin-top:12px;min-height:110px" placeholder="ここに相談文が表示されます"></textarea><p class="muted">※自動送信・自動連携ではありません。</p></section>
+<section class="card"><h2>📈 体の変化</h2><div class="row"><select id="metric"><option value="weight">体重（kg）</option><option value="fat">体脂肪率（%）</option><option value="muscle">骨格筋率（%）</option></select><select id="period"><option value="30">過去30日</option><option value="all">全期間</option></select></div><svg id="graph" viewBox="0 0 360 230" aria-label="推移グラフ"></svg><p class="muted" id="graphText"></p></section>
+<section class="card"><h2>📖 過去の記録</h2><div id="history"></div></section>
+<section class="card"><h2>💾 バックアップ・写真の整理</h2><p class="muted">記録と写真をまとめてJSONファイルに保存できます。写真が多いとファイルは大きくなります。復元すると現在の記録・写真が置き換わります。</p><button class="wide" id="export">バックアップを保存</button><button class="wide alt" style="margin-top:10px" id="importBtn">バックアップから復元</button><input type="file" id="importFile" accept=".json,application/json" hidden><button class="wide outline" style="margin-top:10px" id="cleanup">90日より古い写真を削除</button><p class="status" id="backupStatus"></p><div class="notice">このアプリの記録・写真は、使用している端末のブラウザ内に保存されます。端末変更時の自動同期はありません。ブラウザのデータ削除で失われる可能性があるため、定期的にバックアップしてください。写真やバックアップは公開GitHubにアップロードしないでください。</div></section>
+</main><script>
+'use strict';const KEY='yawahari-personal-records-v1',CAT='yawahari-personal-catalog-v1',DB='yawahari-personal-photos-v1';const $=id=>document.getElementById(id);const mealNames={breakfast:'朝食',lunch:'昼食',dinner:'夕食',snack:'間食'};const simple=['weight','fat','muscle','goal','fullness','sweets','minutes','exerciseMemo','bowel','stool','water','sleep','condition','memo'];let selected=[];let photoDb;let photoURLs=[];const defaultCatalog={'首':[],'肩':[],'背骨・肋骨':[],'骨盤':[],'お尻':[],'股関節':[],'膝・足首':[],'足指':[],'呼吸':[],'骨連鎖':[],'アウターマッスル':[],'正しいからだの使い方':[],'美顔':[],'その他':[]};
+function dateToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function records(){try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}}
+function catalog(){
+ const base=structuredClone(defaultCatalog);
  try{
-  const data=JSON.parse(localStorage.getItem(key)||"{}");
-  return data && typeof data==="object" && !Array.isArray(data) ? data : {};
- }catch(e){return {};}
-}
-
-function clearForm(){
- ids.forEach(id=>document.getElementById(id).checked=false);
- document.getElementById("weight").value="";
- document.querySelectorAll('input[name="bowel"]').forEach(r=>r.checked=false);
- document.getElementById("condition").value="普通";
- document.getElementById("memo").value="";
-}
-
-function loadRecord(){
- clearForm();
- const saved=getRecords()[dateInput.value];
- if(saved){
-  ids.forEach((id,i)=>document.getElementById(id).checked=!!saved.checks?.[i]);
-  document.getElementById("weight").value=saved.weight||"";
-  document.querySelectorAll('input[name="bowel"]').forEach(r=>r.checked=r.value===saved.bowel);
-  document.getElementById("condition").value=saved.condition||"普通";
-  document.getElementById("memo").value=saved.memo||"";
- }
- document.getElementById("message").textContent=saved?"💗 保存済みの記録を表示しています":"";
-}
-
-function saveRecord(){
- const date=dateInput.value;
- if(!date){
-  document.getElementById("message").textContent="日付を選んでね";
-  return;
- }
- const data={
-  checks:ids.map(id=>document.getElementById(id).checked),
-  weight:document.getElementById("weight").value,
-  bowel:document.querySelector('input[name="bowel"]:checked')?.value||"",
-  condition:document.getElementById("condition").value,
-  memo:document.getElementById("memo").value
- };
- try{
-  const records=getRecords();
-  records[date]=data;
-  localStorage.setItem(key,JSON.stringify(records));
-  document.getElementById("message").textContent="💗 "+date+" の記録を保存しました！";
-  showHistory();
-  drawGraph();
- }catch(e){
-  document.getElementById("message").textContent="保存できませんでした";
- }
-}
-
-function openRecord(date){
- dateInput.value=date;
- loadRecord();
- window.scrollTo(0,0);
-}
-
-function goToday(){
- dateInput.value=todayString();
- loadRecord();
-}
-
-function showHistory(){
- const history=document.getElementById("history");
- history.replaceChildren();
- const dates=Object.keys(getRecords()).sort().reverse();
- if(dates.length===0){
-  history.textContent="まだ記録がありません。";
-  return;
- }
- dates.forEach(date=>{
-  const row=document.createElement("div");
-  row.className="history-item";
-  const text=document.createElement("span");
-  text.textContent=date;
-  const btn=document.createElement("button");
-  btn.textContent="見る";
-  btn.addEventListener("click",()=>openRecord(date));
-  row.append(text,btn);
-  history.appendChild(row);
- });
-}
-
-function setPeriod(period){
- graphPeriod=period;
- document.getElementById("btn30").classList.toggle("active",period==="30");
- document.getElementById("btnAll").classList.toggle("active",period==="all");
- drawGraph();
-}
-
-function drawGraph(){
- const svg=document.getElementById("weightGraph");
- const message=document.getElementById("graphMessage");
- svg.replaceChildren();
- const records=getRecords();
- const today=todayString();
- const cutoff=new Date();
- cutoff.setDate(cutoff.getDate()-29);
- const cutoffDate=cutoff.getFullYear()+"-"+String(cutoff.getMonth()+1).padStart(2,"0")+"-"+String(cutoff.getDate()).padStart(2,"0");
- const entries=Object.keys(records).sort().filter(date=>{
-  return graphPeriod==="all" || (date>=cutoffDate && date<=today);
- }).map(date=>({date,weight:Number(records[date]?.weight)}))
- .filter(item=>records[item.date]?.weight!=="" && records[item.date]?.weight!=null && Number.isFinite(item.weight) && item.weight>0);
-
- if(entries.length===0){
-  message.textContent="体重を記録すると、ここにグラフが表示されるよ 🌸";
-  return;
- }
- message.textContent=entries.length+"日分の体重を表示中";
- const NS="http://www.w3.org/2000/svg";
- const add=(tag,attrs,text)=>{
-  const el=document.createElementNS(NS,tag);
-  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
-  if(text!==undefined)el.textContent=text;
-  svg.appendChild(el);
-  return el;
- };
- const values=entries.map(e=>e.weight);
- const low=Math.floor((Math.min(...values)-0.5)*2)/2;
- const high=Math.ceil((Math.max(...values)+0.5)*2)/2;
- const min=low;
- const max=high>low?high:low+1;
- const left=46,right=345,top=18,bottom=194;
- const x=i=>entries.length===1?(left+right)/2:left+(right-left)*i/(entries.length-1);
- const y=v=>bottom-(v-min)/(max-min)*(bottom-top);
- for(let i=0;i<=4;i++){
-  const value=min+(max-min)*i/4;
-  const yy=y(value);
-  add("line",{x1:left,y1:yy,x2:right,y2:yy,stroke:"#eadde5","stroke-width":1});
-  add("text",{x:39,y:yy+4,"text-anchor":"end","font-size":11,fill:"#776c74"},value.toFixed(1));
- }
- if(entries.length>1){
-  const points=entries.map((e,i)=>x(i)+","+y(e.weight)).join(" ");
-  add("polyline",{points,fill:"none",stroke:"#b34e86","stroke-width":3,"stroke-linejoin":"round","stroke-linecap":"round"});
- }
- entries.forEach((e,i)=>{
-  add("circle",{cx:x(i),cy:y(e.weight),r:3.5,fill:"#b34e86"});
- });
- const labelIndexes=[0,Math.floor((entries.length-1)/2),entries.length-1];
- [...new Set(labelIndexes)].forEach(i=>{
-  const e=entries[i];
-  add("text",{x:x(i),y:218,"text-anchor":"middle","font-size":11,fill:"#776c74"},e.date.slice(5).replace("-","/"));
- });
- add("text",{x:10,y:12,"font-size":10,fill:"#776c74"},"kg");
-}
-function exportBackup(){
- try{
-  const backup={
-   app:"やわハリ日記",
-   version:1,
-   exportedAt:new Date().toISOString(),
-   records:getRecords()
-  };
-  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement("a");
-  link.href=url;
-  link.download="やわハリ日記_バックアップ_"+todayString()+".json";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-  document.getElementById("backupMessage").textContent="💗 保存を開始しました。ダウンロードフォルダを確認してね。";
- }catch(e){
-  document.getElementById("backupMessage").textContent="バックアップを保存できませんでした。";
- }
-}
-async function importBackup(event){
- const input=event.target;
- const file=input.files?.[0];
- if(!file)return;
- const message=document.getElementById("backupMessage");
- try{
-  if(file.size>5*1024*1024)throw new Error("ファイルが大きすぎます");
-  const backup=JSON.parse(await file.text());
-  if(!backup || backup.app!=="やわハリ日記" ||
-     backup.version!==1 || !backup.records ||
-     typeof backup.records!=="object" || Array.isArray(backup.records)){
-   throw new Error("正しいバックアップファイルではありません");
+  const saved=JSON.parse(localStorage.getItem(CAT)||'null');
+  if(!saved||typeof saved!=='object'||Array.isArray(saved))return base;
+  const legacy={'背骨':'背骨・肋骨','肋骨':'背骨・肋骨','膝':'膝・足首','足首':'膝・足首','首・肩':'首','背中・胸':'背骨・肋骨','お腹・骨盤':'骨盤','脚・足':'膝・足首','全身':'その他'};
+  for(const [part,names] of Object.entries(saved)){
+   if(!Array.isArray(names))continue;
+   const target=legacy[part]||part;
+   if(!base[target])base[target]=[];
+   for(const name of names)if(typeof name==='string'&&!base[target].includes(name))base[target].push(name);
   }
-  for(const [date,record] of Object.entries(backup.records)){
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !record || typeof record!=="object" || Array.isArray(record) ||
-      !Array.isArray(record.checks) || record.checks.length!==4 ||
-      !record.checks.every(v=>typeof v==="boolean") ||
-      typeof record.weight!=="string" ||
-      typeof record.bowel!=="string" ||
-      typeof record.condition!=="string" ||
-      typeof record.memo!=="string"){
-    throw new Error("記録データの形式が正しくありません");
-   }
-  }
-  const count=Object.keys(backup.records).length;
-  const ok=confirm("現在のすべての記録を、バックアップの"+count+"日分の記録で置き換えます。先に今の記録をバックアップしましたか？");
-  if(!ok){
-   message.textContent="復元をキャンセルしました";
-   return;
-  }
-  localStorage.setItem(key,JSON.stringify(backup.records));
-  loadRecord();
-  showHistory();
-  drawGraph();
-  message.textContent="💗 "+count+"日分の記録を復元しました！";
- }catch(e){
-  message.textContent="復元できませんでした："+e.message;
- }finally{
-  input.value="";
- }
+  return base;
+ }catch{return base}
 }
-dateInput.addEventListener("change",loadRecord);
-dateInput.value=todayString();
-loadRecord();
-showHistory();
-drawGraph();
-</script>
-</body>
-</html>
+function saveCatalog(c){localStorage.setItem(CAT,JSON.stringify(c));renderCatalog()}
+function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{r.result.createObjectStore('photos',{keyPath:'id'}).createIndex('date','date')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function tx(store,mode,callback){return new Promise((resolve,reject)=>{const t=photoDb.transaction(store,mode);let req;try{req=callback(t.objectStore(store))}catch(e){reject(e);return}t.oncomplete=()=>resolve(req?.result);t.onerror=()=>reject(t.error)})}
+const allPhotos=()=>tx('photos','readonly',s=>s.getAll());const addPhoto=p=>tx('photos','readwrite',s=>s.put(p));const delPhoto=id=>tx('photos','readwrite',s=>s.delete(id));const clearPhotos=()=>tx('photos','readwrite',s=>s.clear());
+function renderMeals(){const root=$('meals');for(const [id,name] of Object.entries(mealNames)){const section=document.createElement('div');section.className='meal';section.innerHTML=`<h3>${name}</h3><textarea id="meal-${id}" placeholder="食べたものを入力（写真なしでもOK）"></textarea><label>📷 写真を追加（任意）</label><input type="file" accept="image/*" id="file-${id}" multiple><div class="photo-grid" id="photos-${id}"></div>`;root.append(section);$(`file-${id}`).addEventListener('change',e=>uploadPhotos(id,e.target.files).finally(()=>e.target.value=''))}}
+function compress(file){return new Promise((resolve,reject)=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const ratio=Math.min(1,900/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*ratio);c.height=Math.round(img.height*ratio);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(url);b?resolve(b):reject(new Error('写真の圧縮に失敗'))},'image/jpeg',0.65)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('写真を読み込めません'))};img.src=url})}
+async function uploadPhotos(meal,files){if(!files.length)return;try{for(const file of files){if(!file.type.startsWith('image/'))continue;const blob=await compress(file);await addPhoto({id:crypto.randomUUID(),date:$('date').value,meal,blob})}await renderPhotos();$('status').textContent='📷 写真を保存しました'}catch(e){$('status').textContent='写真の保存に失敗しました。空き容量を確認してね。'}}
+async function renderPhotos(){photoURLs.forEach(URL.revokeObjectURL);photoURLs=[];Object.keys(mealNames).forEach(id=>$(`photos-${id}`).replaceChildren());const list=(await allPhotos()).filter(p=>p.date===$('date').value);for(const p of list){if(!$( `photos-${p.meal}`))continue;const wrap=document.createElement('div');wrap.className='photo';const img=document.createElement('img');const url=URL.createObjectURL(p.blob);photoURLs.push(url);img.src=url;img.alt='食事写真';const btn=document.createElement('button');btn.className='alt';btn.textContent='削除';btn.onclick=async()=>{if(confirm('この写真を削除しますか？')){await delPhoto(p.id);await renderPhotos()}};wrap.append(img,btn);$(`photos-${p.meal}`).append(wrap)}}
+function renderCatalog(){const c=catalog(),names=Object.keys(c);for(const id of ['part','catalogPart']){const old=$(id).value;$(id).replaceChildren();for(const name of names){const opt=new Option(name,name);$(id).add(opt)}if(names.includes(old))$(id).value=old}renderExerciseOptions();const root=$('catalogList');root.replaceChildren();const p=$('catalogPart').value;for(const name of c[p]||[]){const item=document.createElement('span');item.className='tag';item.append(document.createTextNode(name));const btn=document.createElement('button');btn.className='alt';btn.textContent='×';btn.onclick=()=>{if(confirm(`「${name}」を選択肢から削除しますか？`)){const d=catalog();d[p]=d[p].filter(x=>x!==name);saveCatalog(d)}};item.append(btn);root.append(item)}if(!c[p]?.length)root.textContent='この部位にはまだエクササイズがありません。名前を登録してね。'}
+function renderExerciseOptions(){const c=catalog(),old=$('exercise').value;$('exercise').replaceChildren();$('exercise').add(new Option('エクササイズを選択',''));for(const name of c[$('part').value]||[])$('exercise').add(new Option(name,name));if(c[$('part').value]?.includes(old))$('exercise').value=old}
+function renderSelected(){const root=$('chosen');root.replaceChildren();for(const [i,e] of selected.entries()){const item=document.createElement('span');item.className='tag';item.append(document.createTextNode(`${e.part}：${e.name}`));const b=document.createElement('button');b.className='alt';b.textContent='×';b.onclick=()=>{selected.splice(i,1);renderSelected()};item.append(b);root.append(item)}}
+function formData(){const x={};for(const id of simple)x[id]=$(id).value;x.meals={};for(const id of Object.keys(mealNames))x.meals[id]=$(`meal-${id}`).value;x.exercises=selected.map(v=>({...v}));return x}
+function load(){const d=records()[$('date').value]||{};for(const id of simple)$(id).value=d[id]??'';for(const id of Object.keys(mealNames))$(`meal-${id}`).value=d.meals?.[id]??'';selected=Array.isArray(d.exercises)?d.exercises:[];renderSelected();renderPhotos();$('status').textContent=d.exercises?'💗 保存済みの記録を表示しています':''}
+function save(){try{const x=records();x[$('date').value]=formData();localStorage.setItem(KEY,JSON.stringify(x));$('status').textContent='💗 記録を保存しました！';renderHistory();drawGraph()}catch(e){$('status').textContent='保存できませんでした。容量を確認してね。'}}
+function renderHistory(){const root=$('history');root.replaceChildren();const dates=Object.keys(records()).sort().reverse();if(!dates.length){root.textContent='まだ記録がありません。';return}for(const d of dates){const r=document.createElement('div');r.className='history';const s=document.createElement('span');s.textContent=d;const b=document.createElement('button');b.className='small alt';b.textContent='見る';b.onclick=()=>{$('date').value=d;load();window.scrollTo({top:0,behavior:'smooth'})};r.append(s,b);root.append(r)}}
+function drawGraph(){const svg=$('graph');svg.replaceChildren();const field=$('metric').value,all=$('period').value==='all';const cutoff=new Date();cutoff.setDate(cutoff.getDate()-29);const cut=`${cutoff.getFullYear()}-${String(cutoff.getMonth()+1).padStart(2,'0')}-${String(cutoff.getDate()).padStart(2,'0')}`;const list=Object.entries(records()).filter(([d,v])=>(all||d>=cut&&d<=dateToday())&&v[field]!==''&&v[field]!=null&&Number.isFinite(Number(v[field]))&&Number(v[field])>0).sort(([a],[b])=>a.localeCompare(b)).map(([date,v])=>({date,value:Number(v[field])}));if(!list.length){$('graphText').textContent='数値を記録するとグラフが表示されるよ 🌸';return}$('graphText').textContent=`${list.length}日分を表示中`;const ns='http://www.w3.org/2000/svg';const add=(tag,attrs,text)=>{const e=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;svg.append(e)};const values=list.map(x=>x.value),min=Math.floor((Math.min(...values)-.5)*2)/2,max=Math.ceil((Math.max(...values)+.5)*2)/2;const lo=min,hi=max>min?max:min+1;const x=i=>list.length===1?190:48+294*i/(list.length-1),y=v=>190-(v-lo)/(hi-lo)*160;for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;add('line',{x1:48,x2:342,y1:y(v),y2:y(v),stroke:'#eadce5'});add('text',{x:40,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#776a73'},v.toFixed(1))}if(list.length>1)add('polyline',{points:list.map((v,i)=>`${x(i)},${y(v.value)}`).join(' '),fill:'none',stroke:'#a9467c','stroke-width':3});list.forEach((v,i)=>add('circle',{cx:x(i),cy:y(v.value),r:3,fill:'#a9467c'}));for(const i of new Set([0,Math.floor((list.length-1)/2),list.length-1]))add('text',{x:x(i),y:214,'text-anchor':'middle','font-size':11,fill:'#776a73'},list[i].date.slice(5).replace('-','/'))}
+function consultation(){const d=formData(),date=$('date').value;const lines=[`【${date} やわハリ日記・食事相談】`,'今日の記録をもとに、食事バランスや改善点をやさしくアドバイスしてください。'];for(const [id,name]of Object.entries(mealNames))lines.push(`${name}：${d.meals[id]||'未記入'}`);for(const [id,name]of [['weight','体重'],['fat','体脂肪率'],['muscle','骨格筋率'],['fullness','満腹感'],['sweets','甘いもの欲求'],['bowel','便通'],['stool','便の状態'],['water','水分量(ml)'],['sleep','睡眠時間'],['condition','体調'],['minutes','やわハリ時間(分)'],['memo','メモ']])if(d[id])lines.push(`${name}：${d[id]}`);if(d.exercises.length)lines.push('実践したエクササイズ：'+d.exercises.map(e=>`${e.part}/${e.name}`).join('、'));lines.push('※写真は必要に応じてチャットに別途添付します。');return lines.join('\n')}
+function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})}
+async function exportBackup(){try{$('backupStatus').textContent='バックアップを準備中…';const photos=[];for(const p of await allPhotos())photos.push({id:p.id,date:p.date,meal:p.meal,data:await blobToDataURL(p.blob)});const payload={app:'やわハリ日記・自分用',version:1,exportedAt:new Date().toISOString(),records:records(),catalog:catalog(),photos};const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`やわハリ日記_自分用_バックアップ_${dateToday()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);$('backupStatus').textContent=`バックアップを作成しました（写真${photos.length}枚）`}catch(e){$('backupStatus').textContent='バックアップ作成に失敗しました'}}
+async function importBackup(file){if(!file)return;try{const data=JSON.parse(await file.text());if(data.app!=='やわハリ日記・自分用'||data.version!==1||!data.records||typeof data.records!=='object'||Array.isArray(data.records)||!data.catalog||typeof data.catalog!=='object'||!Array.isArray(data.photos))throw Error('形式が違います');if(!confirm(`現在の記録と写真をすべて置き換えます。復元しますか？（写真${data.photos.length}枚）`))return;const items=[];for(const p of data.photos){if(typeof p.data!=='string'||!p.data.startsWith('data:image/'))throw Error('写真データが不正です');const blob=await(await fetch(p.data)).blob();items.push({id:p.id,date:p.date,meal:p.meal,blob})}await clearPhotos();for(const p of items)await addPhoto(p);localStorage.setItem(KEY,JSON.stringify(data.records));localStorage.setItem(CAT,JSON.stringify(data.catalog));renderCatalog();load();renderHistory();drawGraph();$('backupStatus').textContent='💗 復元しました'}catch(e){$('backupStatus').textContent='復元できませんでした。ファイルを確認してね。'}}
+async function cleanup(){const cut=new Date();cut.setDate(cut.getDate()-90);const date=`${cut.getFullYear()}-${String(cut.getMonth()+1).padStart(2,'0')}-${String(cut.getDate()).padStart(2,'0')}`;const old=(await allPhotos()).filter(p=>p.date<date);if(!old.length){$('backupStatus').textContent='削除対象の古い写真はありません';return}if(!confirm(`${old.length}枚の古い写真を削除しますか？（元に戻せません。先にバックアップをおすすめします）`))return;for(const p of old)await delPhoto(p.id);await renderPhotos();$('backupStatus').textContent=`${old.length}枚を削除しました`}
+async function init(){renderMeals();try{photoDb=await openDb()}catch(e){$('status').textContent='写真保存機能を利用できません。通常のChromeで開いてね。';document.querySelectorAll('input[type=file]').forEach(x=>x.disabled=true)}$('date').value=dateToday();renderCatalog();load();renderHistory();drawGraph();$('todayBtn').onclick=()=>{$('date').value=dateToday();load()};$('date').onchange=load;$('save').onclick=save;$('part').onchange=renderExerciseOptions;$('catalogPart').onchange=renderCatalog;$('addExercise').onclick=()=>{const name=$('exercise').value;if(!name)return alert('エクササイズを選んでね');selected.push({part:$('part').value,name});renderSelected()};$('addPart').onclick=()=>{const name=$('newPart').value.trim();if(!name)return;const c=catalog();if(c[name])return alert('同じ部位があります');c[name]=[];saveCatalog(c);$('newPart').value='';$('part').value=name;$('catalogPart').value=name;renderCatalog()};$('addCatalogExercise').onclick=()=>{const name=$('newExercise').value.trim(),p=$('catalogPart').value;if(!name||!p)return;const c=catalog();if(!c[p].includes(name))c[p].push(name);saveCatalog(c);$('newExercise').value=''};$('metric').onchange=drawGraph;$('period').onchange=drawGraph;$('copyConsult').onclick=async()=>{const t=consultation();$('consultPreview').value=t;try{await navigator.clipboard.writeText(t);alert('相談文をコピーしたよ！このChatGPTに貼り付けてね 💗')}catch{$('consultPreview').select();alert('文章を選択したよ。長押しやCtrl+Cでコピーしてね')}};$('export').onclick=exportBackup;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>importBackup(e.target.files[0]).finally(()=>e.target.value='');$('cleanup').onclick=cleanup}
+init();</script></body></html>
