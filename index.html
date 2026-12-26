@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>やわハリ日記</title>
+<style>
+body{font-family:sans-serif;background:#fff5fa;color:#493c46;margin:0;padding:20px}
+main{max-width:480px;margin:auto}
+h1{text-align:center;color:#b34e86}
+.card{background:white;border-radius:16px;padding:18px;margin:15px 0;box-shadow:0 2px 8px #0001}
+label{display:block;margin:12px 0}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;vertical-align:middle;accent-color:#b34e86}
+input[type=date],input[type=number],select,textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:16px;background:white;color:#493c46}
+textarea{height:85px}
+button{width:100%;padding:15px;border:0;border-radius:12px;background:#b34e86;color:white;font-size:16px;cursor:pointer}
+button.secondary{background:#f7e4ee;color:#8d3565;margin-top:10px}
+small{color:#777}
+.history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #f2e4ec;padding:10px 0}
+.history-item button{width:auto;padding:9px 15px;font-size:14px}
+.period-buttons{display:flex;gap:10px}
+.period-buttons button{background:#f7e4ee;color:#8d3565}
+.period-buttons button.active{background:#b34e86;color:white}
+#weightGraph{display:block;width:100%;height:auto}
+#graphMessage{text-align:center;color:#777;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>🌸 やわハリ日記 💗</h1>
+<p style="text-align:center">今日も自分のペースで、少しずつ。</p>
+
+<div class="card">
+<h3>📅 記録する日付</h3>
+<input type="date" id="recordDate">
+<button class="secondary" onclick="goToday()">今日に戻る</button>
+</div>
+
+<div class="card">
+<h3>今日できたこと</h3>
+<label><input type="checkbox" id="exercise"> やわハリをした</label>
+<label><input type="checkbox" id="posture"> 姿勢を意識した</label>
+<label><input type="checkbox" id="water"> 水分を意識してとった</label>
+<label><input type="checkbox" id="food"> 食事のバランスを意識した</label>
+</div>
+
+<div class="card">
+<h3>体重（任意）</h3>
+<input type="number" id="weight" step="0.1" min="0" placeholder="例：52.3">
+
+<h3>便通</h3>
+<label><input type="radio" name="bowel" value="あり"> あり</label>
+<label><input type="radio" name="bowel" value="なし"> なし</label>
+
+<h3>体調</h3>
+<select id="condition">
+<option>良い</option><option>普通</option><option>不調</option>
+</select>
+
+<h3>気づいたこと</h3>
+<textarea id="memo" placeholder="今日は肩が軽かった、など"></textarea>
+</div>
+
+<button onclick="saveRecord()">この日の記録を保存</button>
+<p id="message" style="text-align:center" aria-live="polite"></p>
+
+<div class="card">
+<h3>📈 体重の変化</h3>
+<div class="period-buttons">
+<button id="btn30" class="active" onclick="setPeriod('30')">過去30日間</button>
+<button id="btnAll" onclick="setPeriod('all')">全期間</button>
+</div>
+<svg id="weightGraph" viewBox="0 0 360 240" role="img" aria-label="体重の変化を示すグラフ"></svg>
+<p id="graphMessage"></p>
+</div>
+
+<div class="card">
+<h3>📖 過去の記録</h3>
+<div id="history"></div>
+</div>
+<div class="card">
+<h3>💾 記録のバックアップ</h3>
+<p>大切な記録をファイルに保存できます。</p>
+<button onclick="exportBackup()">バックアップを保存</button>
+<button class="secondary" onclick="document.getElementById('backupFile').click()">バックアップから復元</button>
+<input type="file" id="backupFile" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
+<p id="backupMessage"></p>
+<small>バックアップには体重や体調などの個人情報が含まれます。安全に保管してください。</small>
+</div>
+<small>記録はこのブラウザ内に保存されます。別のスマホとの自動同期はありません。</small>
+</main>
+
+<script>
+const ids=["exercise","posture","water","food"];
+const key="yawahari-daily-records-v1";
+const dateInput=document.getElementById("recordDate");
+let graphPeriod="30";
+
+function todayString(){
+ const now=new Date();
+ const y=now.getFullYear();
+ const m=String(now.getMonth()+1).padStart(2,"0");
+ const d=String(now.getDate()).padStart(2,"0");
+ return y+"-"+m+"-"+d;
+}
+
+function getRecords(){
+ try{
+  const data=JSON.parse(localStorage.getItem(key)||"{}");
+  return data && typeof data==="object" && !Array.isArray(data) ? data : {};
+ }catch(e){return {};}
+}
+
+function clearForm(){
+ ids.forEach(id=>document.getElementById(id).checked=false);
+ document.getElementById("weight").value="";
+ document.querySelectorAll('input[name="bowel"]').forEach(r=>r.checked=false);
+ document.getElementById("condition").value="普通";
+ document.getElementById("memo").value="";
+}
+
+function loadRecord(){
+ clearForm();
+ const saved=getRecords()[dateInput.value];
+ if(saved){
+  ids.forEach((id,i)=>document.getElementById(id).checked=!!saved.checks?.[i]);
+  document.getElementById("weight").value=saved.weight||"";
+  document.querySelectorAll('input[name="bowel"]').forEach(r=>r.checked=r.value===saved.bowel);
+  document.getElementById("condition").value=saved.condition||"普通";
+  document.getElementById("memo").value=saved.memo||"";
+ }
+ document.getElementById("message").textContent=saved?"💗 保存済みの記録を表示しています":"";
+}
+
+function saveRecord(){
+ const date=dateInput.value;
+ if(!date){
+  document.getElementById("message").textContent="日付を選んでね";
+  return;
+ }
+ const data={
+  checks:ids.map(id=>document.getElementById(id).checked),
+  weight:document.getElementById("weight").value,
+  bowel:document.querySelector('input[name="bowel"]:checked')?.value||"",
+  condition:document.getElementById("condition").value,
+  memo:document.getElementById("memo").value
+ };
+ try{
+  const records=getRecords();
+  records[date]=data;
+  localStorage.setItem(key,JSON.stringify(records));
+  document.getElementById("message").textContent="💗 "+date+" の記録を保存しました！";
+  showHistory();
+  drawGraph();
+ }catch(e){
+  document.getElementById("message").textContent="保存できませんでした";
+ }
+}
+
+function openRecord(date){
+ dateInput.value=date;
+ loadRecord();
+ window.scrollTo(0,0);
+}
+
+function goToday(){
+ dateInput.value=todayString();
+ loadRecord();
+}
+
+function showHistory(){
+ const history=document.getElementById("history");
+ history.replaceChildren();
+ const dates=Object.keys(getRecords()).sort().reverse();
+ if(dates.length===0){
+  history.textContent="まだ記録がありません。";
+  return;
+ }
+ dates.forEach(date=>{
+  const row=document.createElement("div");
+  row.className="history-item";
+  const text=document.createElement("span");
+  text.textContent=date;
+  const btn=document.createElement("button");
+  btn.textContent="見る";
+  btn.addEventListener("click",()=>openRecord(date));
+  row.append(text,btn);
+  history.appendChild(row);
+ });
+}
+
+function setPeriod(period){
+ graphPeriod=period;
+ document.getElementById("btn30").classList.toggle("active",period==="30");
+ document.getElementById("btnAll").classList.toggle("active",period==="all");
+ drawGraph();
+}
+
+function drawGraph(){
+ const svg=document.getElementById("weightGraph");
+ const message=document.getElementById("graphMessage");
+ svg.replaceChildren();
+ const records=getRecords();
+ const today=todayString();
+ const cutoff=new Date();
+ cutoff.setDate(cutoff.getDate()-29);
+ const cutoffDate=cutoff.getFullYear()+"-"+String(cutoff.getMonth()+1).padStart(2,"0")+"-"+String(cutoff.getDate()).padStart(2,"0");
+ const entries=Object.keys(records).sort().filter(date=>{
+  return graphPeriod==="all" || (date>=cutoffDate && date<=today);
+ }).map(date=>({date,weight:Number(records[date]?.weight)}))
+ .filter(item=>records[item.date]?.weight!=="" && records[item.date]?.weight!=null && Number.isFinite(item.weight) && item.weight>0);
+
+ if(entries.length===0){
+  message.textContent="体重を記録すると、ここにグラフが表示されるよ 🌸";
+  return;
+ }
+ message.textContent=entries.length+"日分の体重を表示中";
+ const NS="http://www.w3.org/2000/svg";
+ const add=(tag,attrs,text)=>{
+  const el=document.createElementNS(NS,tag);
+  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+  if(text!==undefined)el.textContent=text;
+  svg.appendChild(el);
+  return el;
+ };
+ const values=entries.map(e=>e.weight);
+ const low=Math.floor((Math.min(...values)-0.5)*2)/2;
+ const high=Math.ceil((Math.max(...values)+0.5)*2)/2;
+ const min=low;
+ const max=high>low?high:low+1;
+ const left=46,right=345,top=18,bottom=194;
+ const x=i=>entries.length===1?(left+right)/2:left+(right-left)*i/(entries.length-1);
+ const y=v=>bottom-(v-min)/(max-min)*(bottom-top);
+ for(let i=0;i<=4;i++){
+  const value=min+(max-min)*i/4;
+  const yy=y(value);
+  add("line",{x1:left,y1:yy,x2:right,y2:yy,stroke:"#eadde5","stroke-width":1});
+  add("text",{x:39,y:yy+4,"text-anchor":"end","font-size":11,fill:"#776c74"},value.toFixed(1));
+ }
+ if(entries.length>1){
+  const points=entries.map((e,i)=>x(i)+","+y(e.weight)).join(" ");
+  add("polyline",{points,fill:"none",stroke:"#b34e86","stroke-width":3,"stroke-linejoin":"round","stroke-linecap":"round"});
+ }
+ entries.forEach((e,i)=>{
+  add("circle",{cx:x(i),cy:y(e.weight),r:3.5,fill:"#b34e86"});
+ });
+ const labelIndexes=[0,Math.floor((entries.length-1)/2),entries.length-1];
+ [...new Set(labelIndexes)].forEach(i=>{
+  const e=entries[i];
+  add("text",{x:x(i),y:218,"text-anchor":"middle","font-size":11,fill:"#776c74"},e.date.slice(5).replace("-","/"));
+ });
+ add("text",{x:10,y:12,"font-size":10,fill:"#776c74"},"kg");
+}
+function exportBackup(){
+ try{
+  const backup={
+   app:"やわハリ日記",
+   version:1,
+   exportedAt:new Date().toISOString(),
+   records:getRecords()
+  };
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="やわハリ日記_バックアップ_"+todayString()+".json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  document.getElementById("backupMessage").textContent="💗 保存を開始しました。ダウンロードフォルダを確認してね。";
+ }catch(e){
+  document.getElementById("backupMessage").textContent="バックアップを保存できませんでした。";
+ }
+}
+async function importBackup(event){
+ const input=event.target;
+ const file=input.files?.[0];
+ if(!file)return;
+ const message=document.getElementById("backupMessage");
+ try{
+  if(file.size>5*1024*1024)throw new Error("ファイルが大きすぎます");
+  const backup=JSON.parse(await file.text());
+  if(!backup || backup.app!=="やわハリ日記" ||
+     backup.version!==1 || !backup.records ||
+     typeof backup.records!=="object" || Array.isArray(backup.records)){
+   throw new Error("正しいバックアップファイルではありません");
+  }
+  for(const [date,record] of Object.entries(backup.records)){
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !record || typeof record!=="object" || Array.isArray(record) ||
+      !Array.isArray(record.checks) || record.checks.length!==4 ||
+      !record.checks.every(v=>typeof v==="boolean") ||
+      typeof record.weight!=="string" ||
+      typeof record.bowel!=="string" ||
+      typeof record.condition!=="string" ||
+      typeof record.memo!=="string"){
+    throw new Error("記録データの形式が正しくありません");
+   }
+  }
+  const count=Object.keys(backup.records).length;
+  const ok=confirm("現在のすべての記録を、バックアップの"+count+"日分の記録で置き換えます。先に今の記録をバックアップしましたか？");
+  if(!ok){
+   message.textContent="復元をキャンセルしました";
+   return;
+  }
+  localStorage.setItem(key,JSON.stringify(backup.records));
+  loadRecord();
+  showHistory();
+  drawGraph();
+  message.textContent="💗 "+count+"日分の記録を復元しました！";
+ }catch(e){
+  message.textContent="復元できませんでした："+e.message;
+ }finally{
+  input.value="";
+ }
+}
+dateInput.addEventListener("change",loadRecord);
+dateInput.value=todayString();
+loadRecord();
+showHistory();
+drawGraph();
+</script>
+</body>
+</html>
